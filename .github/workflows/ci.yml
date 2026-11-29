@@ -18,17 +18,9 @@ jobs:
         with:
           dotnet-version: '8.0.x'
 
-      - name: Build AOG CAN Bridge
+      - name: Build installer inputs (broker, proxy, InnoMaker wrapper, VC++ runtime)
         shell: pwsh
-        run: dotnet build AogCanBridge/AogCanBridge.csproj -c Release
-
-      - name: Configure bridge proxy (CMake)
-        shell: pwsh
-        run: cmake -S PcanBasicBridgeClient -B PcanBasicBridgeClient/build -A x64
-
-      - name: Build bridge proxy
-        shell: pwsh
-        run: cmake --build PcanBasicBridgeClient/build --config Release
+        run: ./installer/Build-InstallerInputs.ps1 -Version "0.0.0-ci.$env:GITHUB_RUN_NUMBER"
 
       - name: Install Inno Setup
         shell: pwsh

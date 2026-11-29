@@ -2,10 +2,14 @@
 
 ## Requirements
 
-- Windows x64.
+- Windows x64 (Windows 10 or newer).
 - AgIsoVirtualTerminal and AOG-TaskController installed in separate folders.
-- A compatible PEAK-System Windows driver.
+- One CAN adapter: PEAK PCAN-USB (with PEAK's Windows driver) or InnoMaker
+  USB2CAN-C (no driver needed on Windows 8/10/11).
 - PowerShell 5.1 or newer.
+
+No separate .NET installation is needed: the broker is installed
+self-contained.
 
 The release includes the same official x64 PCAN-Basic 4.7.1 library distributed
 by the upstream AgIsoVirtualTerminal and AOG-TaskController projects. It remains
@@ -32,6 +36,26 @@ says if patching didn't take effect.
 If VT or Task Controller is installed somewhere else, or you want more
 control over the patch step, use the manual PowerShell installation below
 instead.
+
+### InnoMaker USB2CAN-C
+
+Leave the "InnoMaker USB2CAN-C adapter support" task checked. The installer then
+puts `InnoMakerNativeBridge.dll` and `InnoMakerUsb2CanLib.dll` next to
+`AogCanBridge.exe` and installs or updates the Microsoft Visual C++ 2015-2022
+x64 runtime that both DLLs need. In the broker window select
+**InnoMaker USB2CAN-C** as the adapter before pressing Start. Close the InnoMaker
+tool first: only one program can open the adapter.
+
+### Building the installer
+
+```powershell
+.\installer\Build-InstallerInputs.ps1 -Version 1.2.3 -Compile
+```
+
+Requires the .NET 8 SDK, CMake 3.20+, Visual Studio 2022 with the C++ workload
+and Inno Setup 6. The script downloads the pinned InnoMaker SDK files (SHA-256
+verified) and `vc_redist.x64.exe`. Add `-SkipInnoMaker` for a PCAN-only
+installer.
 
 ## Manual PowerShell installation
 
@@ -80,7 +104,8 @@ by the installer. Check it if a target you expected to be patched wasn't.
 ## Starting the applications
 
 1. Start `Broker\AogCanBridge.exe`.
-2. Select the physical PCAN channel and start the bridge.
+2. Select the adapter (PEAK PCAN and its channel, or InnoMaker USB2CAN-C) and
+   start the bridge.
 3. Start AgIsoVirtualTerminal.
 4. Start AOG-TaskController.
 

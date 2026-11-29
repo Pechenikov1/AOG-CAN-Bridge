@@ -27,6 +27,7 @@ namespace AogCanBridge
         private readonly Label busloadLabel = new Label();
         private readonly ProgressBar busloadBar = new ProgressBar();
         private readonly Label hintLabel = new Label();
+        private readonly Label adapterDiagnosticsLabel = new Label();
         private readonly NotifyIcon trayIcon = new NotifyIcon();
         private readonly ToolStripMenuItem trayShowMenuItem = new ToolStripMenuItem();
         private readonly ToolStripMenuItem trayExitMenuItem = new ToolStripMenuItem();
@@ -51,7 +52,7 @@ namespace AogCanBridge
         internal BridgeForm(bool autoStart = false, bool minimized = false)
         {
             Text = "AOG CAN Bridge";
-            ClientSize = new Size(420, 340);
+            ClientSize = new Size(420, 364);
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
@@ -132,6 +133,11 @@ namespace AogCanBridge
             hintLabel.Size = new Size(375, 22);
             Controls.Add(hintLabel);
 
+            adapterDiagnosticsLabel.Location = new Point(20, 306);
+            adapterDiagnosticsLabel.Size = new Size(375, 40);
+            adapterDiagnosticsLabel.ForeColor = Color.DimGray;
+            Controls.Add(adapterDiagnosticsLabel);
+
             trayShowMenuItem.Click += (_, __) => RestoreFromTray();
             trayExitMenuItem.Click += (_, __) => Close();
             ContextMenuStrip trayMenu = new ContextMenuStrip();
@@ -204,7 +210,7 @@ namespace AogCanBridge
             backendLabel.Text = "Adapter";
             pcanChannelLabel.Text = Localization.Get("PcanChannel");
             startButton.Text = running ? Localization.Get("Stop") : Localization.Get("Start");
-            statusLabel.Text = running ? Localization.Get("StatusRunning", channelBox.SelectedItem) : Localization.Get("StatusStopped");
+            statusLabel.Text = running ? Localization.Get("StatusRunning", DescribeAdapter()) : Localization.Get("StatusStopped");
             hintLabel.Text = Localization.Get("Hint");
             trayShowMenuItem.Text = Localization.Get("TrayShow");
             trayExitMenuItem.Text = Localization.Get("TrayExit");
@@ -263,8 +269,9 @@ namespace AogCanBridge
             channelBox.Enabled = false;
             backendBox.Enabled = false;
             startButton.Text = Localization.Get("Stop");
-            statusLabel.Text = Localization.Get("StatusRunning", channelBox.SelectedItem);
-            statusLabel.ForeColor = Color.DarkGreen;
+            statusLabel.Text = Localization.Get("StatusRunning", DescribeAdapter());
+            statusLabel.ForeColor = backend is InnoMakerBackend { IsMock: true }
+                ? Color.DarkOrange : Color.DarkGreen;
         }
 
         private void StopBridge()
@@ -297,6 +304,7 @@ namespace AogCanBridge
                 statusLabel.ForeColor = Color.DarkRed;
                 busloadBar.Value = 0;
                 busloadLabel.Text = Localization.Get("BusLoad", "0");
+                adapterDiagnosticsLabel.Text = string.Empty;
                 UpdateStatistics();
             }
         }
@@ -487,6 +495,17 @@ namespace AogCanBridge
             lastBusloadSampleTime = now;
             busloadBar.Value = (int)Math.Round(percent);
             busloadLabel.Text = Localization.Get("BusLoad", percent.ToString("0.#"));
+
+            if (backend is InnoMakerBackend innoMaker)
+                adapterDiagnosticsLabel.Text = innoMaker.GetDiagnostics();
+        }
+
+        private string DescribeAdapter()
+        {
+            if (backendMode == BackendMode.Pcan)
+                return channelBox.SelectedItem?.ToString() ?? "PCAN";
+            return backend is InnoMakerBackend { IsMock: true }
+                ? "InnoMaker USB2CAN-C (MOCK)" : "InnoMaker USB2CAN-C";
         }
 
         private static string DescribePatchStatus(string clientDirectory, bool connected)
